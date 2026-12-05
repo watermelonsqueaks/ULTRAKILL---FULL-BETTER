@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ULTRAKILL // GEEKSKIDSCHOOLWORK</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family:Consolas,monospace}
+body{display:grid;place-items:center;background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px),#000}
+#menu{width:min(520px,92vw);padding:28px;border:2px solid #fff;background:#050505}
+h1{margin:0 0 6px;text-align:center;letter-spacing:.16em;font-size:clamp(25px,6vw,38px)}
+.sub{text-align:center;color:#aaa;font-size:12px;letter-spacing:.12em;margin-bottom:24px}
+label{display:block;margin:14px 0 6px;color:#aaa;font-size:12px;letter-spacing:.1em}
+select,button{width:100%;padding:12px;background:#000;color:#fff;border:1px solid #888;font:inherit}
+button{margin-top:18px;border:2px solid #fff;font-weight:bold;letter-spacing:.12em;cursor:pointer}
+button:hover{background:#fff;color:#000}
+#brand{position:fixed;right:12px;top:10px;font-size:12px;font-weight:bold;letter-spacing:.08em;background:#000b;padding:7px 9px;z-index:5;animation:rainbow 4s linear infinite}
+@keyframes rainbow{to{filter:hue-rotate(360deg)}}
+#player{position:fixed;inset:0;background:#000}
+#game{width:100%;height:100%;border:0;background:#000}
+#home{position:fixed;left:10px;top:10px;width:auto;margin:0;padding:8px 12px;z-index:6;background:#000b}
+#player[hidden],#menu[hidden]{display:none}
+.note{margin:15px 0 0;color:#888;font-size:11px;line-height:1.5;text-align:center}
+</style>
+<script src="https://cdn.jsdelivr.net/gh/watermelonsqueaks/ULTRAKILL---full-one-with-everything@master/web-build/assets/chapters.js"></script>
+</head>
+<body>
+<div id="brand">GEEKSKIDSCHOOLWORK</div>
+<main id="menu">
+  <h1>ULTRAKILL</h1>
+  <div class="sub">WEB PORT // CHAPTER SELECT</div>
+  <label for="chapter">CHAPTER</label>
+  <select id="chapter"></select>
+  <label for="level">LEVEL</label>
+  <select id="level"></select>
+  <button id="start">START GAME</button>
+  <p class="note">Game files stream from jsDelivr when needed. First launch may take a while; later launches can use the browser cache.</p>
+</main>
+<section id="player" hidden>
+  <button id="home">← CHAPTER SELECT</button>
+  <iframe id="game" allow="fullscreen; pointer-lock; autoplay; gamepad" allowfullscreen></iframe>
+</section>
+<script>
+const CDN="https://cdn.jsdelivr.net/gh/watermelonsqueaks/ULTRAKILL---full-one-with-everything@master/web-build";
+const chapters=window.ULTRAKILL_CHAPTER_DEFS||[];
+const chapter=document.querySelector("#chapter"),level=document.querySelector("#level");
+const menu=document.querySelector("#menu"),player=document.querySelector("#player"),game=document.querySelector("#game");
+chapters.forEach(c=>chapter.add(new Option(c.title,c.id)));
+function fillLevels(){
+  level.replaceChildren(new Option("MAIN MENU","Main Menu"));
+  const c=chapters.find(x=>x.id===chapter.value);
+  (c?.layers||[]).forEach(layer=>{
+    const group=document.createElement("optgroup");group.label=layer.name;
+    layer.levels.forEach(l=>group.append(new Option(l.code+" : "+l.label,l.scene)));
+    level.append(group);
+  });
+}
+chapter.addEventListener("change",fillLevels);fillLevels();
+document.querySelector("#start").onclick=()=>{
+  const c=chapters.find(x=>x.id===chapter.value);if(!c)return;
+  game.src=CDN+"/"+c.id+"/index.html?scene="+encodeURIComponent(level.value);
+  menu.hidden=true;player.hidden=false;
+};
+document.querySelector("#home").onclick=()=>{game.src="about:blank";player.hidden=true;menu.hidden=false;};
+</script>
+</body>
+</html>
