@@ -68,10 +68,10 @@ brand.replaceChildren(...Array.from(brandText, character => {
 const brandLetters = Array.from(brand.children);
 let brandAnimationTime = 0;
 function animateBrand() {
-  brandAnimationTime += 0.035;
+  brandAnimationTime += 0.0233;
   brandLetters.forEach((letter, index) => {
-    const floatY = Math.sin(brandAnimationTime + index * 0.45) * 9;
-    const rotation = Math.sin(brandAnimationTime + index * 0.3) * 0.08;
+    const floatY = Math.sin(brandAnimationTime + index * 0.45) * 6.5;
+    const rotation = Math.sin(brandAnimationTime + index * 0.3) * 0.05;
     letter.style.transform = `translateY(${floatY}px) rotate(${rotation}rad)`;
   });
   requestAnimationFrame(animateBrand);
