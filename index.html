@@ -25,8 +25,12 @@ button{font:inherit}
 #hint{margin:12px 0 0;color:#777;font-size:10px;line-height:1.5}
 #reopen{position:fixed;z-index:11;top:12px;left:12px;display:none;width:auto;margin:0;padding:9px 12px;background:#050505ef;color:#fff;border:1px solid #888;cursor:pointer;letter-spacing:.08em}
 #reopen.visible{display:block}
-#brand{position:fixed;z-index:12;right:12px;top:12px;padding:8px 10px;background:#050505ef;border:1px solid #777;font-size:12px;font-weight:bold;letter-spacing:.08em;animation:rainbow 4s linear infinite;pointer-events:none}
+#brand{position:fixed;z-index:12;right:12px;top:12px;padding:8px 10px;background:#050505ef;border:1px solid #777;font-size:12px;font-weight:bold;letter-spacing:.08em;animation:rainbow 4s linear infinite;pointer-events:none;will-change:filter}
+#brand span{display:inline-block;will-change:transform}
+#tab-notice{position:fixed;z-index:20;left:50%;bottom:18px;transform:translate(-50%,12px);padding:10px 14px;background:#080808;border:1px solid #fff;color:#fff;font-size:12px;letter-spacing:.05em;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;text-align:center;max-width:calc(100vw - 24px)}
+#tab-notice.show{opacity:1;transform:translate(-50%,0)}
 @keyframes rainbow{to{filter:hue-rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#brand{animation:none}#brand span{transform:none!important}}
 @media(max-width:600px){#panel{padding:18px}#brand{font-size:10px}}
 </style>
 </head>
@@ -46,10 +50,35 @@ button{font:inherit}
 </section>
 <button id="reopen" type="button">☰ LEVEL SELECT</button>
 <div id="brand">GEEKSKIDSCHOOLWORK</div>
+<div id="tab-notice" role="status" aria-live="polite">FULLSCREEN EXITED — YOUR GAME IS STILL OPEN.</div>
 
 <script>
 (() => {
 "use strict";
+
+// Balatro-style per-letter wave: each character bobs and tilts at a
+// slightly different phase, creating a travelling snake-like motion.
+const brand = document.getElementById("brand");
+const brandText = brand.textContent;
+brand.replaceChildren(...Array.from(brandText, character => {
+  const span = document.createElement("span");
+  span.textContent = character;
+  return span;
+}));
+const brandLetters = Array.from(brand.children);
+let brandAnimationTime = 0;
+function animateBrand() {
+  brandAnimationTime += 0.0233;
+  brandLetters.forEach((letter, index) => {
+    const floatY = Math.sin(brandAnimationTime + index * 0.45) * 6.5;
+    const rotation = Math.sin(brandAnimationTime + index * 0.3) * 0.05;
+    letter.style.transform = `translateY(${floatY}px) rotate(${rotation}rad)`;
+  });
+  requestAnimationFrame(animateBrand);
+}
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  requestAnimationFrame(animateBrand);
+}
 
 /*
   IMPORTANT:
@@ -193,6 +222,44 @@ game.addEventListener("load",() => {
     status.textContent = "CHAPTER PAGE OPENED. IF THE GAME IS STILL LOADING, WAIT FOR UNITY TO FINISH.";
   }
 });
+
+/*
+  Best-effort Ctrl+W / Cmd+W guard:
+  Some browsers deliver this shortcut to the page, while others reserve it
+  for tab management before page JavaScript can see it. When delivered,
+  cancel the close-tab shortcut and leave fullscreen instead.
+*/
+let noticeTimer;
+const tabNotice = document.getElementById("tab-notice");
+
+function showTabNotice() {
+  tabNotice.classList.add("show");
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => tabNotice.classList.remove("show"), 2600);
+}
+
+document.addEventListener("keydown", async event => {
+  const closeTabShortcut = (event.ctrlKey || event.metaKey) &&
+    event.key.toLowerCase() === "w";
+
+  if (!closeTabShortcut) return;
+
+  // Only take action when the browser has allowed the page to receive it.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  } catch (error) {
+    // The browser may refuse a fullscreen change for security reasons.
+  }
+
+  showTabNotice();
+}, true);
 })();
 </script>
 </body>
