@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ULTRAKILL // GEEKSKIDSCHOOLWORK</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Consolas,monospace}
+#game{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+#panel{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:25px;background:#050505;border:2px solid #fff;box-shadow:0 0 35px #000,0 0 24px #ffffff18;transition:opacity .22s ease,transform .22s ease}
+#panel.closed{opacity:0;transform:translate(-50%,-46%) scale(.97);pointer-events:none}
+#panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:2px solid #fff;padding-bottom:12px;margin-bottom:16px}
+h1{margin:0;font-size:clamp(25px,6vw,36px);letter-spacing:.14em}
+.sub{color:#aaa;font-size:11px;letter-spacing:.12em;margin-top:5px}
+label{display:block;margin:14px 0 6px;color:#aaa;font-size:11px;letter-spacing:.12em}
+select{width:100%;padding:12px;background:#000;color:#fff;border:1px solid #888;font:inherit}
+button{font:inherit}
+#close{width:38px;height:38px;flex:none;margin:0;padding:0;border:1px solid #aaa;background:#000;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+#close:hover{background:#fff;color:#000}
+#launch{width:100%;margin-top:18px;padding:13px;background:#000;color:#fff;border:2px solid #fff;font-weight:bold;letter-spacing:.13em;cursor:pointer}
+#launch:hover{background:#fff;color:#000}
+#launch:disabled{opacity:.5;cursor:wait}
+#status{min-height:18px;margin-top:12px;color:#aaa;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#hint{margin:12px 0 0;color:#777;font-size:10px;line-height:1.5}
+#reopen{position:fixed;z-index:11;top:12px;left:12px;display:none;width:auto;margin:0;padding:9px 12px;background:#050505ef;color:#fff;border:1px solid #888;cursor:pointer;letter-spacing:.08em}
+#reopen.visible{display:block}
+#brand{position:fixed;z-index:12;right:12px;top:12px;padding:8px 10px;background:#050505ef;border:1px solid #777;font-size:12px;font-weight:bold;letter-spacing:.08em;animation:rainbow 4s linear infinite;pointer-events:none}
+#tab-notice{position:fixed;z-index:20;left:50%;bottom:18px;transform:translate(-50%,12px);padding:10px 14px;background:#080808;border:1px solid #fff;color:#fff;font-size:12px;letter-spacing:.05em;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;text-align:center;max-width:calc(100vw - 24px)}
+#tab-notice.show{opacity:1;transform:translate(-50%,0)}
+@keyframes rainbow{to{filter:hue-rotate(360deg)}}
+@media(max-width:600px){#panel{padding:18px}#brand{font-size:10px}}
+</style>
+</head>
+<body>
+<iframe id="game" title="ULTRAKILL game" allow="fullscreen; pointer-lock; autoplay; gamepad" allowfullscreen></iframe>
+
+<section id="panel" aria-label="ULTRAKILL chapter and level selector">
+  <div id="panel-head">
+    <div><h1>ULTRAKILL</h1><div class="sub">WEB PORT // CHAPTER &amp; LEVEL SELECT</div></div>
+    <button id="close" type="button" aria-label="Close chapter select" title="Close">×</button>
+  </div>
+  <label for="chapter">CHAPTER / ACT</label><select id="chapter"></select>
+  <label for="level">LEVEL</label><select id="level"></select>
+  <button id="launch" type="button">START SELECTED LEVEL</button>
+  <div id="status" role="status" aria-live="polite">Choose a chapter and level.</div>
+  <p id="hint">The launcher is hosted separately. The actual Unity chapter pages and all game assets load from the game-files repository.</p>
+</section>
+<button id="reopen" type="button">☰ LEVEL SELECT</button>
+<div id="brand">GEEKSKIDSCHOOLWORK</div>
+<div id="tab-notice" role="status" aria-live="polite">FULLSCREEN EXITED — YOUR GAME IS STILL OPEN.</div>
+
+<script>
+(() => {
+"use strict";
+
+/*
+  IMPORTANT:
+  This is the GAME-FILES repository, not the small launcher repository.
+  Keep the web-build folder in this repository at this exact path.
+*/
+const GAME_ROOT =
+  "https://raw.githack.com/watermelonsqueaks/ULTRAKILL---full-one-with-everything/master/web-build";
+
+const CHAPTERS = [
+  {id:"prelude",title:"PRELUDE",layers:[
+    {name:"CALIBRATION",levels:[
+      {code:"INTRO",label:"BOOT INTRO",scene:"Intro"},
+      {code:"TUT",label:"TUTORIAL",scene:"Tutorial"}]},
+    {name:"OVERTURE // THE MOUTH OF HELL",levels:[
+      {code:"0-1",label:"INTO THE FIRE",scene:"Level 0-1"},
+      {code:"0-2",label:"THE MEATGRINDER",scene:"Level 0-2"},
+      {code:"0-3",label:"DOUBLE DOWN",scene:"Level 0-3"},
+      {code:"0-4",label:"A ONE-MACHINE ARMY",scene:"Level 0-4"},
+      {code:"0-5",label:"CERBERUS",scene:"Level 0-5"}]}]},
+  {id:"act1",title:"ACT I: INFINITE HYPERDEATH",layers:[
+    {name:"LAYER 1 // LIMBO",levels:[
+      {code:"1-1",label:"HEART OF THE SUNRISE",scene:"Level 1-1"},
+      {code:"1-2",label:"THE BURNING WORLD",scene:"Level 1-2"},
+      {code:"1-3",label:"HALLS OF SACRED REMAINS",scene:"Level 1-3"},
+      {code:"1-4",label:"CLAIR DE LUNE",scene:"Level 1-4"}]},
+    {name:"LAYER 2 // LUST",levels:[
+      {code:"2-1",label:"BRIDGEBURNER",scene:"Level 2-1"},
+      {code:"2-2",label:"DEATH AT 20,000 VOLTS",scene:"Level 2-2"},
+      {code:"2-3",label:"SHEER HEART ATTACK",scene:"Level 2-3"},
+      {code:"2-4",label:"COURT OF THE CORPSE KING",scene:"Level 2-4"}]},
+    {name:"LAYER 3 // GLUTTONY",levels:[
+      {code:"3-1",label:"BELLY OF THE BEAST",scene:"Level 3-1"},
+      {code:"3-2",label:"IN THE FLESH",scene:"Level 3-2"}]}]},
+  {id:"act2",title:"ACT II: IMPERFECT HATRED",layers:[
+    {name:"INTERMISSION I",levels:[{code:"INT-1",label:"INTERMISSION I",scene:"Intermission1"}]},
+    {name:"LAYER 4 // GREED",levels:[
+      {code:"4-1",label:"SLAVES TO POWER",scene:"Level 4-1"},
+      {code:"4-2",label:"GOD DAMN THE SUN",scene:"Level 4-2"},
+      {code:"4-3",label:"A SHOT IN THE DARK",scene:"Level 4-3"},
+      {code:"4-4",label:"CLAIR DE SOLEIL",scene:"Level 4-4"}]},
+    {name:"LAYER 5 // WRATH",levels:[
+      {code:"5-1",label:"IN THE WAKE OF POSEIDON",scene:"Level 5-1"},
+      {code:"5-2",label:"WAVES OF THE STARLESS SEA",scene:"Level 5-2"},
+      {code:"5-3",label:"SHIP OF FOOLS",scene:"Level 5-3"},
+      {code:"5-4",label:"LEVIATHAN",scene:"Level 5-4"}]},
+    {name:"LAYER 6 // HERESY",levels:[
+      {code:"6-1",label:"CRY FOR THE WEEPER",scene:"Level 6-1"},
+      {code:"6-2",label:"AESTHETICS OF HATE",scene:"Level 6-2"}]}]},
+  {id:"act3",title:"ACT III: GODFIST SUICIDE",layers:[
+    {name:"INTERMISSION II",levels:[{code:"INT-2",label:"INTERMISSION II",scene:"Intermission2"}]},
+    {name:"LAYER 7 // VIOLENCE",levels:[
+      {code:"7-1",label:"GARDEN OF FORKING PATHS",scene:"Level 7-1"},
+      {code:"7-2",label:"LIGHT UP THE NIGHT",scene:"Level 7-2"},
+      {code:"7-3",label:"NO SOUND, NO MEMORY",scene:"Level 7-3"},
+      {code:"7-4",label:"...LIKE ANTENNAS TO HEAVEN",scene:"Level 7-4"}]},
+    {name:"LAYER 8 // FRAUD",levels:[
+      {code:"8-1",label:"HURTBREAK WONDERLAND",scene:"Level 8-1"},
+      {code:"8-2",label:"THROUGH THE MIRROR",scene:"Level 8-2"},
+      {code:"8-3",label:"DISINTEGRATION LOOP",scene:"Level 8-3"},
+      {code:"8-4",label:"FINAL FLIGHT",scene:"Level 8-4"}]}]},
+  {id:"secrets",title:"PRIME // ENCORE // SECRETS",layers:[
+    {name:"PRIME SANCTUMS",levels:[
+      {code:"P-1",label:"SOUL SURVIVOR",scene:"Level P-1"},
+      {code:"P-2",label:"WAIT OF THE WORLD",scene:"Level P-2"}]},
+    {name:"ENCORE",levels:[
+      {code:"0-E",label:"THIS HEAT, AN EVIL HEAT",scene:"Level 0-E"},
+      {code:"1-E",label:"...THEN FELL THE ASHES",scene:"Level 1-E"}]},
+    {name:"SECRET MISSIONS & MUSEUM",levels:[
+      {code:"0-S",label:"SOMETHING WICKED",scene:"Level 0-S"},
+      {code:"1-S",label:"THE WITLESS",scene:"Level 1-S"},
+      {code:"2-S",label:"ALL-IMPERFECT LOVE SONG",scene:"Level 2-S"},
+      {code:"4-S",label:"CLASH OF THE BRANDICOOT",scene:"Level 4-S"},
+      {code:"5-S",label:"I ONLY SAY MORNING",scene:"Level 5-S"},
+      {code:"7-S",label:"HELL BATH NO FURY",scene:"Level 7-S"},
+      {code:"MUSEUM",label:"DEV MUSEUM",scene:"CreditsMuseum2"}]}]}
+];
+
+const chapter = document.getElementById("chapter");
+const level = document.getElementById("level");
+const panel = document.getElementById("panel");
+const launch = document.getElementById("launch");
+const status = document.getElementById("status");
+const game = document.getElementById("game");
+const reopen = document.getElementById("reopen");
+
+CHAPTERS.forEach(ch => chapter.add(new Option(ch.title,ch.id)));
+
+function fillLevels() {
+  const selected = CHAPTERS.find(ch => ch.id === chapter.value);
+  level.replaceChildren();
+  if (!selected) return;
+  selected.layers.forEach(layer => {
+    const group = document.createElement("optgroup");
+    group.label = layer.name;
+    layer.levels.forEach(item => {
+      group.appendChild(new Option(`${item.code} — ${item.label}`,item.scene));
+    });
+    level.appendChild(group);
+  });
+}
+
+chapter.addEventListener("change",fillLevels);
+fillLevels();
+
+function launchSelected() {
+  const selectedChapter = CHAPTERS.find(ch => ch.id === chapter.value);
+  const scene = level.value;
+  if (!selectedChapter || !scene) return;
+
+  const chapterUrl = `${GAME_ROOT}/${selectedChapter.id}/index.html?scene=${encodeURIComponent(scene)}`;
+
+  launch.disabled = true;
+  status.textContent = `OPENING ${selectedChapter.title} // ${scene} ...`;
+
+  /*
+    Load the actual chapter page directly.
+    No fetch(), Blob URL, srcdoc, or cross-origin HTML rewriting:
+    the browser receives a real HTML document, and all relative Unity
+    paths (Build/, ../assets/, chunks.json, .part files) resolve from
+    the game-files repository's chapter directory.
+  */
+  game.src = chapterUrl;
+  panel.classList.add("closed");
+  reopen.classList.add("visible");
+
+  window.setTimeout(() => { launch.disabled = false; }, 1200);
+}
+
+launch.addEventListener("click",launchSelected);
+document.getElementById("close").addEventListener("click",() => {
+  panel.classList.add("closed");
+  reopen.classList.add("visible");
+});
+reopen.addEventListener("click",() => {
+  panel.classList.remove("closed");
+  reopen.classList.remove("visible");
+});
+game.addEventListener("load",() => {
+  if (game.src && game.src !== "about:blank") {
+    status.textContent = "CHAPTER PAGE OPENED. IF THE GAME IS STILL LOADING, WAIT FOR UNITY TO FINISH.";
+  }
+});
+
+/*
+  Best-effort Ctrl+W / Cmd+W guard:
+  Some browsers deliver this shortcut to the page, while others reserve it
+  for tab management before page JavaScript can see it. When delivered,
+  cancel the close-tab shortcut and leave fullscreen instead.
+*/
+let noticeTimer;
+const tabNotice = document.getElementById("tab-notice");
+
+function showTabNotice() {
+  tabNotice.classList.add("show");
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => tabNotice.classList.remove("show"), 2600);
+}
+
+document.addEventListener("keydown", async event => {
+  const closeTabShortcut = (event.ctrlKey || event.metaKey) &&
+    event.key.toLowerCase() === "w";
+
+  if (!closeTabShortcut) return;
+
+  // Only take action when the browser has allowed the page to receive it.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  } catch (error) {
+    // The browser may refuse a fullscreen change for security reasons.
+  }
+
+  showTabNotice();
+}, true);
+})();
+</script>
+</body>
+</html>
