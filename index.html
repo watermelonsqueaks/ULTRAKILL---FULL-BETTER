@@ -6,154 +6,148 @@
 <title>ULTRAKILL // GEEKSKIDSCHOOLWORK</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family:Consolas,monospace}
-body{display:grid;place-items:center;background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px),#000}
-#menu{width:min(520px,92vw);padding:28px;border:2px solid #fff;background:#050505;box-shadow:0 0 35px #ffffff12}
-h1{margin:0 0 6px;text-align:center;letter-spacing:.16em;font-size:clamp(25px,6vw,38px)}
-.sub{text-align:center;color:#aaa;font-size:12px;letter-spacing:.12em;margin-bottom:24px}
-label{display:block;margin:14px 0 6px;color:#aaa;font-size:12px;letter-spacing:.1em}
-select,button{width:100%;padding:12px;background:#000;color:#fff;border:1px solid #888;font:inherit}
-button{margin-top:18px;border:2px solid #fff;font-weight:bold;letter-spacing:.12em;cursor:pointer}
-button:hover{background:#fff;color:#000}
-button:disabled{opacity:.55;cursor:wait}
-#player{position:fixed;inset:0;background:#000}
-#game{width:100%;height:100%;border:0;background:#000}
-#player[hidden],#menu[hidden]{display:none}
-.note{margin:15px 0 0;color:#888;font-size:11px;line-height:1.5;text-align:center}
-#status{min-height:16px;margin-top:12px;color:#aaa;font-size:11px;text-align:center;line-height:1.5}
-#home{position:fixed;left:10px;top:10px;width:auto;margin:0;padding:8px 12px;z-index:8;background:#000d}
-#brand{
- position:fixed;right:12px;top:12px;z-index:20;display:flex;align-items:center;gap:9px;
- padding:8px 9px;background:#050505ee;border:1px solid #777;
- box-shadow:0 0 18px #000;transform:translateX(0);opacity:1;
- transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .28s ease,border-radius .42s ease;
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Consolas,monospace}
+#game{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+#panel{
+ position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+ padding:25px;background:#050505;border:2px solid #fff;box-shadow:0 0 35px #000,0 0 24px #ffffff18;
+ transition:opacity .22s ease,transform .22s ease;
 }
-#brand-name{font-size:12px;font-weight:bold;letter-spacing:.08em;white-space:nowrap;animation:rainbow 4s linear infinite}
-#minimize{
- width:23px;height:23px;margin:0;padding:0;border:1px solid #888;font-size:16px;line-height:18px;
- display:grid;place-items:center;flex:none;
-}
+#panel.closed{opacity:0;transform:translate(-50%,-46%) scale(.97);pointer-events:none}
+#panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:2px solid #fff;padding-bottom:12px;margin-bottom:16px}
+h1{margin:0;font-size:clamp(25px,6vw,36px);letter-spacing:.14em}
+.sub{color:#aaa;font-size:11px;letter-spacing:.12em;margin-top:5px}
+#close{width:38px;height:38px;flex:none;margin:0;padding:0;border:1px solid #aaa;background:#000;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+#close:hover{background:#fff;color:#000}
+label{display:block;margin:14px 0 6px;color:#aaa;font-size:11px;letter-spacing:.12em}
+select,button{font:inherit}
+select{width:100%;padding:12px;background:#000;color:#fff;border:1px solid #888}
+#launch{width:100%;margin-top:18px;padding:13px;background:#000;color:#fff;border:2px solid #fff;font-weight:bold;letter-spacing:.13em;cursor:pointer}
+#launch:hover{background:#fff;color:#000}
+#launch:disabled{opacity:.5;cursor:wait}
+#status{min-height:18px;margin-top:12px;color:#aaa;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#hint{margin:12px 0 0;color:#777;font-size:10px;line-height:1.5}
+#reopen{position:fixed;z-index:11;top:12px;left:12px;display:none;width:auto;margin:0;padding:9px 12px;background:#050505eF;color:#fff;border:1px solid #888;cursor:pointer;letter-spacing:.08em}
+#reopen.visible{display:block}
+#brand{position:fixed;z-index:12;right:12px;top:12px;padding:8px 10px;background:#050505eF;border:1px solid #777;font-size:12px;font-weight:bold;letter-spacing:.08em;animation:rainbow 4s linear infinite;pointer-events:none}
 @keyframes rainbow{to{filter:hue-rotate(360deg)}}
-#brand.minimized{
- right:14px;top:auto;bottom:14px;width:22px;height:22px;padding:0;gap:0;overflow:hidden;
- border-radius:50%;border-color:#fff;background:#fff;opacity:.88;transform:translateX(0) scale(1);
- cursor:pointer;box-shadow:0 0 14px #fff7;
-}
-#brand.minimized #brand-name,#brand.minimized #minimize{display:none}
-#brand.minimized:hover{transform:scale(1.28);opacity:1}
-#brand.minimized::after{content:"";width:9px;height:9px;border-radius:50%;background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red);animation:rainbow 2s linear infinite}
-#brand.minimized{animation:blob-in .42s cubic-bezier(.2,.8,.2,1)}
-@keyframes blob-in{0%{width:190px;height:38px;border-radius:4px;opacity:1}65%{width:14px;height:28px;border-radius:50%}100%{width:22px;height:22px;border-radius:50%;opacity:.88}}
-@media(max-width:600px){#brand{top:auto;bottom:12px;right:12px}#brand.minimized{bottom:12px}}
+@media(max-width:600px){#panel{padding:18px}#brand{font-size:10px}}
 </style>
-<script src="https://cdn.jsdelivr.net/gh/watermelonsqueaks/ULTRAKILL---full-one-with-everything@master/web-build/assets/chapters.js"></script>
+<script src="https://raw.githubusercontent.com/watermelonsqueaks/ULTRAKILL---full-one-with-everything/master/web-build/assets/chapters.js"></script>
 </head>
 <body>
-<div id="brand" title="GEEKSKIDSCHOOLWORK">
-  <span id="brand-name">GEEKSKIDSCHOOLWORK</span>
-  <button id="minimize" type="button" aria-label="Minimize branding">−</button>
-</div>
+<iframe id="game" title="ULTRAKILL game" allow="fullscreen; pointer-lock; autoplay; gamepad" allowfullscreen></iframe>
 
-<main id="menu">
-  <h1>ULTRAKILL</h1>
-  <div class="sub">WEB PORT // CHAPTER SELECT</div>
-  <label for="chapter">CHAPTER</label>
-  <select id="chapter"></select>
-  <button id="start" type="button">START CHAPTER</button>
-  <p class="note">The chapter page is fetched as text, then opened inside the game frame. Unity files and game data continue streaming from jsDelivr.</p>
-  <div id="status" role="status" aria-live="polite"></div>
-</main>
-
-<section id="player" hidden>
-  <button id="home" type="button">← CHAPTER SELECT</button>
-  <iframe id="game" allow="fullscreen; pointer-lock; autoplay; gamepad" allowfullscreen></iframe>
+<section id="panel" aria-label="ULTRAKILL chapter and level selector">
+ <div id="panel-head">
+  <div>
+   <h1>ULTRAKILL</h1>
+   <div class="sub">WEB PORT // CHAPTER & LEVEL SELECT</div>
+  </div>
+  <button id="close" type="button" aria-label="Close chapter select" title="Close">×</button>
+ </div>
+ <label for="chapter">CHAPTER / ACT</label>
+ <select id="chapter"></select>
+ <label for="level">LEVEL</label>
+ <select id="level"></select>
+ <button id="launch" type="button">START SELECTED LEVEL</button>
+ <div id="status" role="status" aria-live="polite"></div>
+ <p id="hint">The launcher is lightweight. Game files are requested directly from GitHub's raw file host because jsDelivr rejects this build's large Unity chunks.</p>
 </section>
+
+<button id="reopen" type="button">☰ LEVEL SELECT</button>
+<div id="brand">GEEKSKIDSCHOOLWORK</div>
 
 <script>
 (() => {
-  "use strict";
-  const CDN = "https://cdn.jsdelivr.net/gh/watermelonsqueaks/ULTRAKILL---full-one-with-everything@master/web-build";
-  const chapters = window.ULTRAKILL_CHAPTER_DEFS || [];
-  const chapterSelect = document.querySelector("#chapter");
-  const menu = document.querySelector("#menu");
-  const player = document.querySelector("#player");
-  const game = document.querySelector("#game");
-  const start = document.querySelector("#start");
-  const status = document.querySelector("#status");
-  const brand = document.querySelector("#brand");
-  const minimize = document.querySelector("#minimize");
+ "use strict";
+ const RAW = "https://raw.githubusercontent.com/watermelonsqueaks/ULTRAKILL---full-one-with-everything/master/web-build";
+ const defs = window.ULTRAKILL_CHAPTER_DEFS || [];
+ const chapter = document.getElementById("chapter");
+ const level = document.getElementById("level");
+ const panel = document.getElementById("panel");
+ const launch = document.getElementById("launch");
+ const status = document.getElementById("status");
+ const game = document.getElementById("game");
+ const reopen = document.getElementById("reopen");
+ let activeBlobUrl = null;
 
-  if (!chapters.length) {
-    status.textContent = "Could not load the chapter list. Refresh the page and check that jsDelivr is reachable.";
-    start.disabled = true;
-  } else {
-    chapters.forEach(ch => chapterSelect.add(new Option(ch.title || ch.id, ch.id)));
-  }
+ function fillLevels() {
+   const ch = defs.find(x => x.id === chapter.value);
+   level.replaceChildren();
+   if (!ch) return;
+   ch.layers.forEach(layer => {
+     const group = document.createElement("optgroup");
+     group.label = layer.name;
+     layer.levels.forEach(lv => {
+       const opt = new Option(`${lv.code} — ${lv.label}`, lv.scene);
+       group.appendChild(opt);
+     });
+     level.appendChild(group);
+   });
+ }
+ if (defs.length) {
+   defs.forEach(ch => chapter.add(new Option(ch.title, ch.id)));
+   chapter.addEventListener("change", fillLevels);
+   fillLevels();
+ } else {
+   status.textContent = "Could not load chapter definitions from GitHub. Check whether raw.githubusercontent.com is accessible.";
+   launch.disabled = true;
+ }
 
-  async function launchChapter() {
-    const chapterId = chapterSelect.value;
-    if (!chapterId) return;
+ async function launchSelected() {
+   const ch = defs.find(x => x.id === chapter.value);
+   const scene = level.value;
+   if (!ch || !scene) return;
+   launch.disabled = true;
+   status.textContent = "FETCHING CHAPTER PAGE...";
+   try {
+     const chapterBase = `${RAW}/${ch.id}/`;
+     const response = await fetch(`${chapterBase}index.html`, {cache:"no-cache"});
+     if (!response.ok) throw new Error(`Chapter HTML returned HTTP ${response.status}`);
+     let source = await response.text();
 
-    const chapterUrl = `${CDN}/${encodeURIComponent(chapterId)}/`;
-    const htmlUrl = `${chapterUrl}index.html`;
-    start.disabled = true;
-    status.textContent = "FETCHING CHAPTER PAGE FROM jsDelivr...";
-    try {
-      const response = await fetch(htmlUrl, {cache: "force-cache", mode: "cors"});
-      if (!response.ok) throw new Error(`jsDelivr returned HTTP ${response.status}`);
-      let source = await response.text();
+     // GitHub raw serves this file as text/plain. Load it as a Blob document instead,
+     // while keeping the real chapter URL as <base> for Unity's relative asset paths.
+     const base = `<base href="${chapterBase}" target="_self">`;
+     if (/<head\b[^>]*>/i.test(source)) {
+       source = source.replace(/<head\b[^>]*>/i, m => `${m}\n${base}`);
+     } else {
+       source = `<!doctype html><html><head>${base}</head><body>${source}</body></html>`;
+     }
 
-      // jsDelivr serves HTML files as text/plain. Fetching the text and placing it
-      // in srcdoc makes the browser parse it as an actual document. The base URL
-      // keeps every relative Unity loader, Build file, font, and asset URL on jsDelivr.
-      const baseTag = `<base href="${chapterUrl}" target="_self">`;
-      if (/<head\b[^>]*>/i.test(source)) {
-        source = source.replace(/<head\b[^>]*>/i, match => `${match}\n${baseTag}`);
-      } else {
-        source = `<!doctype html><html><head>${baseTag}</head><body>${source}</body></html>`;
-      }
+     if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+     const blob = new Blob([source], {type:"text/html"});
+     activeBlobUrl = URL.createObjectURL(blob);
+     // The scene query is attached to the Blob URL so the game's own
+     // Application.absoluteURL / ?scene= startup logic can see it.
+     game.src = `${activeBlobUrl}?scene=${encodeURIComponent(scene)}`;
+     status.textContent = `LOADING ${ch.title} // ${scene} ...`;
+     reopen.classList.remove("visible");
+     panel.classList.remove("closed");
+   } catch (err) {
+     status.textContent = `LAUNCH FAILED: ${err.message}`;
+   } finally {
+     launch.disabled = false;
+   }
+ }
+ launch.addEventListener("click", launchSelected);
 
-      menu.hidden = true;
-      player.hidden = false;
-      game.srcdoc = source;
-      status.textContent = "";
-    } catch (error) {
-      status.textContent = `LAUNCH FAILED: ${error.message}. Check the browser console or try again.`;
-      start.disabled = false;
-    }
-  }
-
-  start.addEventListener("click", launchChapter);
-  document.querySelector("#home").addEventListener("click", () => {
-    game.srcdoc = "";
-    game.removeAttribute("src");
-    player.hidden = true;
-    menu.hidden = false;
-    start.disabled = false;
-    status.textContent = "";
-  });
-
-  function collapseBrand() {
-    if (brand.classList.contains("minimized")) return;
-    brand.classList.add("minimized");
-    brand.setAttribute("aria-label", "GEEKSKIDSCHOOLWORK minimized. Hover or click to expand.");
-  }
-  function expandBrand() {
-    if (!brand.classList.contains("minimized")) return;
-    brand.classList.remove("minimized");
-    brand.removeAttribute("aria-label");
-  }
-  minimize.addEventListener("click", event => {
-    event.stopPropagation();
-    collapseBrand();
-  });
-  brand.addEventListener("mouseenter", expandBrand);
-  brand.addEventListener("click", event => {
-    if (brand.classList.contains("minimized")) {
-      event.stopPropagation();
-      expandBrand();
-    }
-  });
+ document.getElementById("close").addEventListener("click", () => {
+   panel.classList.add("closed");
+   reopen.classList.add("visible");
+ });
+ reopen.addEventListener("click", () => {
+   panel.classList.remove("closed");
+   reopen.classList.remove("visible");
+ });
+ game.addEventListener("load", () => {
+   if (activeBlobUrl) status.textContent = "GAME PAGE LOADED. CLOSE THIS PANEL WITH × TO PLAY.";
+ });
+ window.addEventListener("beforeunload", () => {
+   if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+ });
 })();
 </script>
 </body>
